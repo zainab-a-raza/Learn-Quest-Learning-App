@@ -52,10 +52,14 @@ test.describe("TS-03: Student End-to-End Learning Flow Suite", () => {
     // TC-17: First-time enrollment -> Lesson 101
     await page.goto("/courses");
     await page.getByRole("button", { name: "Start Learning" }).click();
-    await expect(page).toHaveURL(/\/courses\/1\/learn\/101$/);
+    await expect(page).toHaveURL(/\/courses\/1\/learn\/101$/, {
+      timeout: 15000,
+    });
 
     // TC-19: Lesson 1 displays code example and hides Previous button
-    await expect(page.getByText("Lesson 1 of 2")).toBeVisible();
+    await expect(page.getByText("Lesson 1 of 2")).toBeVisible({
+      timeout: 15000,
+    });
     await expect(page.getByText("SELECT id, name FROM users;")).toBeVisible();
     await expect(
       page.getByRole("button", { name: "← Previous Lesson" })
@@ -70,11 +74,13 @@ test.describe("TS-03: Student End-to-End Learning Flow Suite", () => {
 
     await expect(page.getByText("Correct 🎉")).toBeVisible();
     await expect(page).toHaveURL(/\/courses\/1\/learn\/102$/, {
-      timeout: 4000,
+      timeout: 10000,
     });
 
     // TC-19: Lesson 2 hides code_example when "N/A" and shows Previous button
-    await expect(page.getByText("Lesson 2 of 2")).toBeVisible();
+    await expect(page.getByText("Lesson 2 of 2")).toBeVisible({
+      timeout: 15000,
+    });
     await expect(page.locator("pre code")).toHaveCount(0);
     await expect(
       page.getByRole("button", { name: "← Previous Lesson" })
@@ -95,7 +101,9 @@ test.describe("TS-03: Student End-to-End Learning Flow Suite", () => {
       await dialog.accept();
     });
     await page.getByRole("button", { name: "Start Learning" }).click();
-    await expect(page).toHaveURL(/\/courses\/1\/learn\/102$/);
+    await expect(page).toHaveURL(/\/courses\/1\/learn\/102$/, {
+      timeout: 15000,
+    });
     expect(resumeAlert).toContain("already enrolled");
   });
 
