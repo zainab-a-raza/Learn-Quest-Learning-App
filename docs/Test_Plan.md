@@ -4,10 +4,12 @@
 | :--- | :--- |
 | **Course** | SE-3002 — Software Quality Engineering |
 | **Application Under Test (AUT)** | LearningQuest (`learn-quest` v0.1.0) |
-| **Target Repository / Baseline** | `d:\learn-quest` (Git commit `589b30c`) |
-| **Document Version** | 1.0 |
+| **Target Repository / Baseline** | `https://github.com/zainab-a-raza/Learn-Quest-Learning-App` (`d:\learn-quest`, commit `589b30c`) |
+| **Prepared By** | M. Shahmeer Latif (24K-3035), Talha Ali Khan (24K-3040), Zainab (24K-3080) |
+| **Submitted To** | Ms. Syeda Rubab Jaffar |
+| **Document Version** | 1.1 |
 | **Date** | 2026-11-30 |
-| **Related Documents** | [Test_Cases.md](./Test_Cases.md) · [Test_Suite.md](./Test_Suite.md) · [Test_Log.md](./Test_Log.md) |
+| **Related Documents** | [Test_Cases.md](./Test_Cases.md) · [Test_Suite.md](./Test_Suite.md) · [Test_Log.md](./Test_Log.md) · [Software_Testing_Project_Report.md](./Software_Testing_Project_Report.md) |
 
 ---
 
@@ -182,9 +184,9 @@ Adapted from *Table 8-6: Acceptance criteria from a test plan* (Slide 20), Learn
 
 ## 9. Roles and Responsibilities
 
-| Role | Testing Level Ownership | Specific Responsibilities |
-| :--- | :--- | :--- |
-| **Software Developers** | Unit Testing & Bottom-Up Integration Testing | Write and run white-box component/API checks; fix ESLint/TypeScript issues; resolve defects; maintain stubs/drivers during development. |
-| **QA / Independent Test Team** | System Testing & Regression Testing | Inspect Test Plan; execute `TC-01`–`TC-30` (`TS-01`–`TS-07`); author and maintain Playwright E2E scripts; record evidence in `Test_Log.md`; verify bug fixes. |
-| **QA / Test Team Lead** | Test Governance & Defect Triage | Manage test schedule, suspension/resumption decisions, defect severity triage, and final Test Log Summary Report sign-off. |
-| **Project Manager / Stakeholders** | Acceptance Testing & Release Approval | Review Test Plan and Acceptance Criteria; participate in Acceptance Testing walkthrough; grant final release green light. |
+| Role | Assigned Member(s) | Testing Level Ownership | Specific Responsibilities |
+| :--- | :--- | :--- | :--- |
+| **Software Developers** | Zainab (24K-3080) | Unit Testing & Bottom-Up Integration Testing | Write and run white-box component/API checks; fix ESLint/TypeScript issues; resolve defects; maintain stubs/drivers during development. |
+| **QA / Independent Test Team** | Talha Ali Khan (24K-3040) | System Testing & Regression Testing | Inspect Test Plan; execute `TC-01`–`TC-30` (`TS-01`–`TS-07`); author and maintain Playwright E2E scripts (`e2e/`); record evidence in `Test_Log.md`; verify bug fixes. |
+| **QA / Test Team Lead** | M. Shahmeer Latif (24K-3035) | Test Governance & Defect Triage | Manage test schedule, suspension/resumption decisions, defect severity triage, and final Test Log Summary Report sign-off. |
+| **Project Manager / Stakeholders** | Ms. Syeda Rubab Jaffar (Instructor) | Acceptance Testing & Release Approval | Review Test Plan and Acceptance Criteria; participate in Acceptance Testing walkthrough; grant final release green light. |
