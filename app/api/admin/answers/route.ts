@@ -2,11 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { pool } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
 
-// ================= GET ANSWERS =================
 export async function GET(req: NextRequest) {
   try {
-    const questionId =
-      new URL(req.url).searchParams.get("questionId");
+    const questionId = new URL(req.url).searchParams.get("questionId");
 
     if (!questionId) {
       return NextResponse.json(
@@ -29,22 +27,17 @@ export async function GET(req: NextRequest) {
     );
 
     return NextResponse.json(result.rows);
-
-  } catch (err: any) {
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Failed to load answers";
     console.error("GET ANSWERS ERROR:", err);
 
     return NextResponse.json(
-      {
-        error:
-          err.message ||
-          "Failed to load answers",
-      },
+      { error: message },
       { status: 500 }
     );
   }
 }
 
-// ================= ADD ANSWER =================
 export async function POST(req: NextRequest) {
   try {
     const userId = req.headers.get("x-user-id");
@@ -55,8 +48,7 @@ export async function POST(req: NextRequest) {
 
     await requireAdmin(userId);
 
-    const { questionId, text, correct } =
-      await req.json();
+    const { questionId, text, correct } = await req.json();
 
     if (!questionId || !text) {
       return NextResponse.json(
@@ -74,22 +66,18 @@ export async function POST(req: NextRequest) {
       )
       VALUES ($1, $2, $3)
       `,
-      [questionId, text, correct]
+      [questionId, text, Boolean(correct)]
     );
 
     return NextResponse.json({
       success: true,
     });
-
-  } catch (err: any) {
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Failed to add answer";
     console.error("ADD ANSWER ERROR:", err);
 
     return NextResponse.json(
-      {
-        error:
-          err.message ||
-          "Failed to add answer",
-      },
+      { error: message },
       { status: 400 }
     );
   }

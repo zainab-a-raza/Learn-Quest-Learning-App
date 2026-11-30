@@ -25,15 +25,17 @@ export async function middleware(req: NextRequest) {
   const isAdminRoute = path.startsWith("/admin");
   const isProtectedApi = path.startsWith("/api/admin");
 
-  // 🔥 FAST + RELIABLE SESSION
   const {
     data: { session },
   } = await supabase.auth.getSession();
 
   const user = session?.user;
 
-  // ❌ not logged in
-  if (!user && (isAdminRoute || isProtectedApi)) {
+  if (!user && isProtectedApi) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  if (!user && isAdminRoute) {
     return NextResponse.redirect(new URL("/login", req.url));
   }
 
@@ -48,12 +50,12 @@ export async function middleware(req: NextRequest) {
 
   const role = profile?.role ?? "student";
 
-  // ❌ block admin pages
+  // block admin pages
   if (role !== "admin" && isAdminRoute) {
     return NextResponse.redirect(new URL("/dashboard", req.url));
   }
 
-  // ❌ block admin APIs
+  // block admin APIs
   if (role !== "admin" && isProtectedApi) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }

@@ -8,14 +8,10 @@ export async function PUT(
 ) {
   try {
     const { id } = await context.params;
-
     const user_id = req.headers.get("x-user-id");
 
     if (!user_id) {
-      return NextResponse.json(
-        { error: "Unauthorized" },
-        { status: 403 }
-      );
+      return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
     }
 
     await requireAdmin(user_id);
@@ -38,11 +34,9 @@ export async function PUT(
       success: true,
       subtopic: result.rows[0],
     });
-  } catch (err: any) {
-    return NextResponse.json(
-      { error: err.message },
-      { status: 403 }
-    );
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Server error";
+    return NextResponse.json({ error: message }, { status: 403 });
   }
 }
 
@@ -50,30 +44,37 @@ export async function DELETE(
   req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
+  const client = await pool.connect();
+  let inTx = false;
   try {
     const { id } = await context.params;
-
     const user_id = req.headers.get("x-user-id");
 
     if (!user_id) {
-      return NextResponse.json(
-        { error: "Unauthorized" },
-        { status: 403 }
-      );
+      return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
     }
 
     await requireAdmin(user_id);
 
-    await pool.query(
-      `DELETE FROM subtopics WHERE id = $1`,
+    await client.query("BEGIN");
+    inTx = true;
+
+    await client.query(`DELETE FROM quiz_attempts WHERE subtopic_id = $1`, [id]);
+    await client.query(
+      `UPDATE user_progress SET current_subtopic_id = NULL WHERE current_subtopic_id = $1`,
       [id]
     );
+    await client.query(`DELETE FROM subtopics WHERE id = $1`, [id]);
+
+    await client.query("COMMIT");
+    inTx = false;
 
     return NextResponse.json({ success: true });
-  } catch (err: any) {
-    return NextResponse.json(
-      { error: err.message },
-      { status: 403 }
-    );
+  } catch (err: unknown) {
+    if (inTx) await client.query("ROLLBACK");
+    const message = err instanceof Error ? err.message : "Server error";
+    return NextResponse.json({ error: message }, { status: 403 });
+  } finally {
+    client.release();
   }
 }

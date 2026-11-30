@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { pool } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
 
-// ================= GET QUIZ =================
 export async function GET(req: NextRequest) {
   try {
     const userId = req.headers.get("x-user-id");
@@ -31,15 +30,12 @@ export async function GET(req: NextRequest) {
     );
 
     return NextResponse.json(result.rows);
-  } catch (err: any) {
-    return NextResponse.json(
-      { error: err.message },
-      { status: 403 }
-    );
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Server error";
+    return NextResponse.json({ error: message }, { status: 403 });
   }
 }
 
-// ================= CREATE / UPDATE QUIZ =================
 export async function POST(req: NextRequest) {
   try {
     const userId = req.headers.get("x-user-id");
@@ -61,7 +57,6 @@ export async function POST(req: NextRequest) {
       [subtopicId]
     );
 
-    // ✅ FIX: normalize rowCount safely
     const count = existing.rowCount ?? 0;
 
     if (count > 0) {
@@ -92,10 +87,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       questionId: inserted.rows[0].question_id,
     });
-  } catch (err: any) {
-    return NextResponse.json(
-      { error: err.message },
-      { status: 403 }
-    );
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Server error";
+    return NextResponse.json({ error: message }, { status: 403 });
   }
 }

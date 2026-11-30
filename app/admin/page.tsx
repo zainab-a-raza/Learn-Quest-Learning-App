@@ -18,7 +18,6 @@ export default function AdminPage() {
     async function load() {
       setLoading(true);
 
-      // 1. Get session user
       const {
         data: { user },
       } = await supabase.auth.getUser();
@@ -66,7 +65,7 @@ export default function AdminPage() {
     }
 
     load();
-  }, []);
+  }, [router]);
 
   if (loading) {
     return (
@@ -81,7 +80,6 @@ export default function AdminPage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900">
-
       {/* HEADER */}
       <div className="bg-gray-900/50 backdrop-blur-sm border-b border-gray-700 sticky top-0 z-10">
         <div className="max-w-[1200px] mx-auto px-4 py-6 flex justify-between items-center">
@@ -98,29 +96,24 @@ export default function AdminPage() {
 
       {/* STATS */}
       <div className="max-w-[1200px] mx-auto px-4 py-10 grid grid-cols-1 md:grid-cols-4 gap-6">
-
         <StatCard title="Users" value={userCount} />
         <StatCard title="Courses" value={courseCount} />
         <StatCard title="Quizzes" value={quizCount} />
         <StatCard title="Topics" value={topicCount} />
-
       </div>
 
       {/* ACTION BUTTONS */}
       <div className="max-w-[1200px] mx-auto px-4 pb-10 grid grid-cols-1 md:grid-cols-2 gap-6">
-
         <AdminButton title="Manage Users" onClick={() => router.push("/admin/users")} />
         <AdminButton title="Manage Courses" onClick={() => router.push("/admin/courses")} />
         <AdminButton title="Manage Topics" onClick={() => router.push("/admin/topics")} />
         <AdminButton title="Manage Quizzes" onClick={() => router.push("/admin/quizzes")} />
-
       </div>
     </div>
   );
 }
 
-
-function StatCard({ title, value }: any) {
+function StatCard({ title, value }: { title: string; value: number }) {
   return (
     <div className="bg-gray-800 border border-gray-700 rounded-xl p-6 text-center">
       <p className="text-gray-400 text-sm">{title}</p>
@@ -129,7 +122,7 @@ function StatCard({ title, value }: any) {
   );
 }
 
-function AdminButton({ title, onClick }: any) {
+function AdminButton({ title, onClick }: { title: string; onClick: () => void }) {
   return (
     <button
       onClick={onClick}

@@ -2,14 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { pool } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
 
-// ================= UPDATE USER =================
 export async function PUT(
   req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { params } = context;
-    const { id } = await params; // ✅ FIX: MUST AWAIT
+    const { id } = await context.params;
 
     const { searchParams } = new URL(req.url);
     const user_id = searchParams.get("user_id");
@@ -25,7 +23,6 @@ export async function PUT(
 
     await requireAdmin(user_id);
 
-    // check existence first
     const existing = await pool.query(
       `SELECT id, role FROM users WHERE id = $1`,
       [id]
@@ -61,25 +58,23 @@ export async function PUT(
       success: true,
       user: result.rows[0],
     });
-
-  } catch (err: any) {
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Server error";
     console.error("UPDATE USER ERROR:", err);
 
     return NextResponse.json(
-      { error: err.message },
-      { status: err.message === "Unauthorized" ? 403 : 500 }
+      { error: message },
+      { status: message === "Unauthorized" ? 403 : 500 }
     );
   }
 }
 
-// ================= DELETE USER =================
 export async function DELETE(
   req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { params } = context;
-    const { id } = await params; // ✅ FIX HERE TOO
+    const { id } = await context.params;
 
     const { searchParams } = new URL(req.url);
     const user_id = searchParams.get("user_id");
@@ -112,22 +107,23 @@ export async function DELETE(
       );
     }
 
-    await pool.query(
-      `DELETE FROM users WHERE id = $1`,
-      [id]
-    );
+    await pool.query(`DELETE FROM quiz_attempts WHERE user_id = $1`, [id]);
+    await pool.query(`DELETE FROM user_progress WHERE user_id = $1`, [id]);
+    await pool.query(`DELETE FROM leaderboard WHERE user_id = $1`, [id]);
+    await pool.query(`DELETE FROM enrollments WHERE user_id = $1`, [id]);
+    await pool.query(`DELETE FROM users WHERE id = $1`, [id]);
 
     return NextResponse.json({
       success: true,
       deletedId: id,
     });
-
-  } catch (err: any) {
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Server error";
     console.error("DELETE USER ERROR:", err);
 
     return NextResponse.json(
-      { error: err.message },
-      { status: err.message === "Unauthorized" ? 403 : 500 }
+      { error: message },
+      { status: message === "Unauthorized" ? 403 : 500 }
     );
   }
 }

@@ -21,7 +21,7 @@ export async function GET() {
       total_quizzes: Number(quizzes.rows[0]?.count || 0),
       total_attempts: Number(attempts.rows[0]?.count || 0),
     });
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("Stats API error:", err);
 
     return NextResponse.json(

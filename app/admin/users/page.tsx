@@ -1,10 +1,17 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 
+type AdminUser = {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+};
+
 export default function ManageUsersPage() {
-  const [users, setUsers] = useState<any[]>([]);
+  const [users, setUsers] = useState<AdminUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
 
@@ -17,22 +24,7 @@ export default function ManageUsersPage() {
 
   const [editing, setEditing] = useState(false);
 
-  useEffect(() => {
-    async function init() {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-
-      if (user) {
-        setCurrentUserId(user.id);
-        loadUsers(user.id);
-      }
-    }
-
-    init();
-  }, []);
-
-  async function loadUsers(userId: string) {
+  const loadUsers = useCallback(async (userId: string) => {
     setLoading(true);
 
     try {
@@ -49,7 +41,22 @@ export default function ManageUsersPage() {
     }
 
     setLoading(false);
-  }
+  }, []);
+
+  useEffect(() => {
+    async function init() {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+
+      if (user) {
+        setCurrentUserId(user.id);
+        await loadUsers(user.id);
+      }
+    }
+
+    init();
+  }, [loadUsers]);
 
   async function handleSubmit() {
     if (!form.name || !form.email || !currentUserId) return;
@@ -123,7 +130,7 @@ export default function ManageUsersPage() {
     loadUsers(currentUserId);
   }
 
-  function handleEdit(u: any) {
+  function handleEdit(u: AdminUser) {
     setForm({
       id: u.id,
       name: u.name,
@@ -137,12 +144,10 @@ export default function ManageUsersPage() {
   return (
     <div className="min-h-screen bg-gray-900 p-8 text-white">
       <div className="max-w-6xl mx-auto">
-
         <h1 className="text-2xl font-bold mb-6">Manage Users</h1>
 
         <div className="bg-gray-800 p-6 rounded-xl mb-8">
           <div className="grid md:grid-cols-3 gap-4">
-
             <input
               className="p-2 bg-gray-700"
               placeholder="Name"
@@ -171,7 +176,6 @@ export default function ManageUsersPage() {
               <option value="student">Student</option>
               <option value="admin">Admin</option>
             </select>
-
           </div>
 
           <div className="mt-4 flex gap-2">
@@ -205,29 +209,30 @@ export default function ManageUsersPage() {
             </thead>
 
             <tbody>
-              {!loading && users.map((u) => (
-                <tr key={u.id} className="border-t border-gray-700">
-                  <td className="p-3">{u.name}</td>
-                  <td className="p-3">{u.email}</td>
-                  <td className="p-3">{u.role}</td>
+              {!loading &&
+                users.map((u) => (
+                  <tr key={u.id} className="border-t border-gray-700">
+                    <td className="p-3">{u.name}</td>
+                    <td className="p-3">{u.email}</td>
+                    <td className="p-3">{u.role}</td>
 
-                  <td className="p-3 text-right space-x-2">
-                    <button
-                      onClick={() => handleEdit(u)}
-                      className="bg-yellow-600 px-3 py-1"
-                    >
-                      Edit
-                    </button>
+                    <td className="p-3 text-right space-x-2">
+                      <button
+                        onClick={() => handleEdit(u)}
+                        className="bg-yellow-600 px-3 py-1"
+                      >
+                        Edit
+                      </button>
 
-                    <button
-                      onClick={() => handleDelete(u.id, u.role)}
-                      className="bg-red-600 px-3 py-1"
-                    >
-                      Delete
-                    </button>
-                  </td>
-                </tr>
-              ))}
+                      <button
+                        onClick={() => handleDelete(u.id, u.role)}
+                        className="bg-red-600 px-3 py-1"
+                      >
+                        Delete
+                      </button>
+                    </td>
+                  </tr>
+                ))}
 
               {!loading && users.length === 0 && (
                 <tr>
@@ -239,7 +244,6 @@ export default function ManageUsersPage() {
             </tbody>
           </table>
         </div>
-
       </div>
     </div>
   );

@@ -1,6 +1,18 @@
 import { NextResponse } from "next/server";
 import { pool } from "@/lib/db";
 
+type QuizAnswer = {
+  id: number;
+  text: string;
+  is_correct: boolean;
+};
+
+type QuizQuestion = {
+  id: number;
+  text: string;
+  answers: QuizAnswer[];
+};
+
 export async function GET(
   req: Request,
   { params }: { params: Promise<{ courseId: string; subtopicId: string }> }
@@ -11,7 +23,7 @@ export async function GET(
     const cid = Number(courseId);
     const sid = Number(subtopicId);
 
-    if (isNaN(cid) || isNaN(sid)) {
+    if (!cid || isNaN(cid) || !sid || isNaN(sid)) {
       return NextResponse.json(
         { error: "Invalid params" },
         { status: 400 }
@@ -52,7 +64,7 @@ export async function GET(
       FROM subtopics s
       JOIN topics t ON t.id = s.topic_id
       WHERE t.course_id = $1
-      ORDER BY s.id ASC
+      ORDER BY t.id ASC, s.id ASC
       `,
       [cid]
     );
@@ -72,11 +84,13 @@ export async function GET(
         a.answer_text,
         a.is_correct
       FROM subtopics s
+      JOIN topics t ON t.id = s.topic_id
       LEFT JOIN quizzes q ON s.id = q.subtopic_id
       LEFT JOIN answers a ON q.question_id = a.question_id
-      WHERE s.id = $1
+      WHERE s.id = $1 AND t.course_id = $2
+      ORDER BY a.answer_id ASC
       `,
-      [sid]
+      [sid, cid]
     );
 
     const rows = rowsRes.rows;
@@ -88,7 +102,7 @@ export async function GET(
       );
     }
 
-    const map: Record<string, any> = {};
+    const map: Record<number, QuizQuestion> = {};
 
     for (const r of rows) {
       if (!r.question_id) continue;
@@ -101,11 +115,13 @@ export async function GET(
         };
       }
 
-      map[r.question_id].answers.push({
-        id: r.answer_id,
-        text: r.answer_text,
-        is_correct: r.is_correct,
-      });
+      if (r.answer_id) {
+        map[r.question_id].answers.push({
+          id: r.answer_id,
+          text: r.answer_text,
+          is_correct: r.is_correct,
+        });
+      }
     }
 
     const quiz = Object.values(map)[0] || null;
@@ -113,16 +129,22 @@ export async function GET(
     return NextResponse.json({
       course,
       subtopics,
-      currentSubtopic: rows[0],
+      currentSubtopic: {
+        subtopic_id: rows[0].subtopic_id,
+        subtopic_name: rows[0].subtopic_name,
+        description: rows[0].description,
+        code_example: rows[0].code_example,
+      },
       quiz,
     });
-  } catch (err: any) {
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Unknown error";
     console.error("API ERROR:", err);
 
     return NextResponse.json(
       {
         error: "Server error",
-        details: err.message,
+        details: message,
       },
       { status: 500 }
     );

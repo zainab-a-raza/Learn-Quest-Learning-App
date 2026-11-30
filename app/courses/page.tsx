@@ -2,40 +2,36 @@
 
 import { supabase } from "@/lib/supabase";
 import React, { useEffect, useState } from "react";
-import CourseSlide from "@/components/CourseSlide";
+import CourseSlide, { CourseSlideItem } from "@/components/CourseSlide";
 import { useRouter } from "next/navigation";
 
-type Course = {
-  course_id: number;
-  course_name: string;
-  description: string;
-  primary_color: string;
-  secondary_color: string;
-  image_url: string;
-  course_abbr: string;
-};
-
 const Courses = () => {
-  const [courses, setCourses] = useState<Course[]>([]);
+  const [courses, setCourses] = useState<CourseSlideItem[]>([]);
+  const [fetching, setFetching] = useState(true);
   const [current, setCurrent] = useState(0);
   const [loading, setLoading] = useState(false);
 
   const router = useRouter();
 
   useEffect(() => {
+    async function getCourses() {
+      try {
+        const res = await fetch("/api/courses");
+        const data = await res.json();
+        if (!res.ok) {
+          console.error(data.error);
+          return;
+        }
+        setCourses(Array.isArray(data) ? data : []);
+      } catch (err) {
+        console.error(err);
+      } finally {
+        setFetching(false);
+      }
+    }
+
     getCourses();
   }, []);
-
-  async function getCourses() {
-    try {
-      const res = await fetch("/api/courses");
-      const data = await res.json();
-      if (!res.ok) { console.error(data.error); return; }
-      setCourses(data || []);
-    } catch (err) {
-      console.error(err);
-    }
-  }
 
   async function handleEnroll(courseId: number) {
     setLoading(true);
@@ -66,8 +62,18 @@ const Courses = () => {
         return;
       }
 
+      if (!data.subtopicId) {
+        alert(
+          data.alreadyEnrolled
+            ? "You're already enrolled, but this course has no lessons yet."
+            : "Enrolled! This course does not have any lessons yet."
+        );
+        router.push(`/courses/${courseId}`);
+        setLoading(false);
+        return;
+      }
+
       if (data.alreadyEnrolled) {
-        // Friendly alert then go straight to their progress
         alert("You're already enrolled! Continuing where you left off.");
       }
 
@@ -80,10 +86,15 @@ const Courses = () => {
     setLoading(false);
   }
 
-  function nextSlide() { setCurrent((p) => (p + 1) % courses.length); }
-  function prevSlide() { setCurrent((p) => (p - 1 + courses.length) % courses.length); }
+  function nextSlide() {
+    setCurrent((p) => (p + 1) % courses.length);
+  }
 
-  if (!courses.length) {
+  function prevSlide() {
+    setCurrent((p) => (p - 1 + courses.length) % courses.length);
+  }
+
+  if (fetching) {
     return (
       <div className="min-h-screen flex items-center justify-center text-white bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900">
         Loading courses...
@@ -91,9 +102,16 @@ const Courses = () => {
     );
   }
 
+  if (!courses.length) {
+    return (
+      <div className="min-h-screen flex items-center justify-center text-white bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900">
+        No courses available yet.
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900">
-
       {/* HEADER */}
       <div className="bg-gray-900/50 border-b border-gray-700">
         <div className="max-w-7xl mx-auto px-6 py-6 flex justify-between items-center">
@@ -103,7 +121,6 @@ const Courses = () => {
               Explore and start learning your next course
             </p>
           </div>
-    
         </div>
       </div>
 

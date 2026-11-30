@@ -2,16 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { pool } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
 
-// ================= GET TOPICS =================
 export async function GET(req: NextRequest) {
   try {
     const user_id = req.headers.get("x-user-id");
 
     if (!user_id) {
-      return NextResponse.json(
-        { error: "Unauthorized" },
-        { status: 403 }
-      );
+      return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
     }
 
     await requireAdmin(user_id);
@@ -37,24 +33,18 @@ export async function GET(req: NextRequest) {
     );
 
     return NextResponse.json(res.rows);
-  } catch (err: any) {
-    return NextResponse.json(
-      { error: err.message },
-      { status: 403 }
-    );
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Server error";
+    return NextResponse.json({ error: message }, { status: 403 });
   }
 }
 
-// ================= CREATE TOPIC =================
 export async function POST(req: NextRequest) {
   try {
     const user_id = req.headers.get("x-user-id");
 
     if (!user_id) {
-      return NextResponse.json(
-        { error: "Unauthorized" },
-        { status: 403 }
-      );
+      return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
     }
 
     await requireAdmin(user_id);
@@ -70,10 +60,8 @@ export async function POST(req: NextRequest) {
     );
 
     return NextResponse.json({ success: true });
-  } catch (err: any) {
-    return NextResponse.json(
-      { error: err.message },
-      { status: 403 }
-    );
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Server error";
+    return NextResponse.json({ error: message }, { status: 403 });
   }
 }

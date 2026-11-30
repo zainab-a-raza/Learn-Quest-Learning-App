@@ -3,45 +3,54 @@
 import React, { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 
+type LeaderboardRow = {
+  user_id: string;
+  name: string;
+  total_score: number | string;
+  rank: number | string;
+};
+
 export default function LeaderboardPage() {
   const params = useParams();
   const courseId = Number(params?.courseId);
+  const isInvalidCourse = !courseId || isNaN(courseId);
 
-  const [data, setData] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [data, setData] = useState<LeaderboardRow[]>([]);
+  const [loading, setLoading] = useState(!isInvalidCourse);
+  const [error, setError] = useState<string | null>(
+    isInvalidCourse ? "Invalid course ID" : null
+  );
 
   useEffect(() => {
-    if (!courseId) return;
-    fetchLeaderboard();
-  }, [courseId]);
+    if (isInvalidCourse) return;
 
-  async function fetchLeaderboard() {
-    setLoading(true);
-    setError(null);
+    async function fetchLeaderboard() {
+      setLoading(true);
+      setError(null);
 
-    try {
-      const res = await fetch(`/api/leaderboard/${courseId}`);
+      try {
+        const res = await fetch(`/api/leaderboard/${courseId}`);
+        const json = await res.json();
 
-      const json = await res.json();
+        if (!res.ok) {
+          console.error("Leaderboard API error:", json);
+          setError(json?.error || "Failed to load leaderboard");
+          setLoading(false);
+          return;
+        }
 
-      if (!res.ok) {
-        console.error("Leaderboard API error:", json);
-        setError(json?.error || "Failed to load leaderboard");
-        setLoading(false);
-        return;
+        setData(Array.isArray(json) ? json : []);
+      } catch (err) {
+        console.error(err);
+        setError("Network error");
       }
 
-      setData(Array.isArray(json) ? json : []);
-    } catch (err) {
-      console.error(err);
-      setError("Network error");
+      setLoading(false);
     }
 
-    setLoading(false);
-  }
+    fetchLeaderboard();
+  }, [courseId, isInvalidCourse]);
 
-  // loading
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-900 text-white">
@@ -62,13 +71,11 @@ export default function LeaderboardPage() {
   return (
     <div className="min-h-screen bg-gray-900 text-white p-8">
       <div className="max-w-5xl mx-auto">
-
         <h1 className="text-3xl font-bold mb-6">
           Leaderboard
         </h1>
 
         <div className="bg-gray-800 rounded-xl overflow-hidden border border-gray-700">
-
           <table className="w-full">
             <thead className="bg-gray-900">
               <tr>
@@ -89,9 +96,7 @@ export default function LeaderboardPage() {
                 </tr>
               ))}
             </tbody>
-
           </table>
-
         </div>
       </div>
     </div>

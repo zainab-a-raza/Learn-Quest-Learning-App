@@ -3,10 +3,25 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 
+type AdminCourse = {
+  course_id: number;
+  course_name: string;
+};
+
+type AdminTopic = {
+  id: number;
+  topic_name: string;
+};
+
+type AdminSubtopic = {
+  id: number;
+  subtopic_name: string;
+};
+
 export default function ManageTopicsPage() {
-  const [courses, setCourses] = useState<any[]>([]);
-  const [topics, setTopics] = useState<any[]>([]);
-  const [subtopics, setSubtopics] = useState<any[]>([]);
+  const [courses, setCourses] = useState<AdminCourse[]>([]);
+  const [topics, setTopics] = useState<AdminTopic[]>([]);
+  const [subtopics, setSubtopics] = useState<AdminSubtopic[]>([]);
 
   const [selectedCourse, setSelectedCourse] = useState<number | null>(null);
   const [selectedTopic, setSelectedTopic] = useState<number | null>(null);
@@ -19,38 +34,28 @@ export default function ManageTopicsPage() {
   const [loading, setLoading] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
 
-  // ================= INIT =================
   useEffect(() => {
+    async function init() {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+
+      if (!user) return;
+
+      setUserId(user.id);
+
+      const res = await fetch("/api/admin/courses", {
+        headers: {
+          "x-user-id": user.id,
+        },
+      });
+      const data = await res.json();
+      setCourses(Array.isArray(data) ? data : []);
+    }
+
     init();
   }, []);
 
-  async function init() {
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) return;
-
-    setUserId(user.id);
-
-    // IMPORTANT: pass userId to loadCourses
-    await loadCourses(user.id);
-  }
-
-  // ================= COURSES (FIXED) =================
-  async function loadCourses(uid: string) {
-    const res = await fetch("/api/admin/courses", {
-      headers: {
-        "x-user-id": uid,
-      },
-    });
-
-    const data = await res.json();
-
-    setCourses(Array.isArray(data) ? data : []);
-  }
-
-  // ================= TOPICS =================
   async function loadTopics(courseId: number) {
     setSelectedTopic(null);
     setSubtopics([]);
@@ -69,7 +74,6 @@ export default function ManageTopicsPage() {
     setTopics(Array.isArray(data) ? data : []);
   }
 
-  // ================= SUBTOPICS =================
   async function loadSubtopics(topicId: number) {
     const res = await fetch(
       `/api/admin/subtopics?topicId=${topicId}`,
@@ -85,7 +89,6 @@ export default function ManageTopicsPage() {
     setSubtopics(Array.isArray(data) ? data : []);
   }
 
-  // ================= CREATE TOPIC =================
   async function createTopic() {
     if (!selectedCourse || !topicName.trim() || !userId) return;
 
@@ -116,7 +119,6 @@ export default function ManageTopicsPage() {
     loadTopics(selectedCourse);
   }
 
-  // ================= CREATE SUBTOPIC =================
   async function createSubtopic() {
     if (!selectedTopic || !subName.trim() || !userId) return;
 
@@ -152,7 +154,6 @@ export default function ManageTopicsPage() {
     loadSubtopics(selectedTopic);
   }
 
-  // ================= DELETE TOPIC =================
   async function deleteTopic(id: number) {
     if (!userId) return;
 
@@ -173,7 +174,6 @@ export default function ManageTopicsPage() {
     if (selectedCourse) loadTopics(selectedCourse);
   }
 
-  // ================= DELETE SUB =================
   async function deleteSub(id: number) {
     if (!userId) return;
 
@@ -194,20 +194,19 @@ export default function ManageTopicsPage() {
     if (selectedTopic) loadSubtopics(selectedTopic);
   }
 
-  // ================= UI (UNCHANGED) =================
   return (
     <div className="min-h-screen bg-gray-900 text-white p-8">
       <div className="max-w-6xl mx-auto">
-
         <h1 className="text-2xl font-bold mb-6">
           Manage Topics & Subtopics
         </h1>
 
         <select
           className="p-2 bg-gray-800 w-full mb-6"
+          value={selectedCourse ?? ""}
           onChange={(e) => {
             const id = Number(e.target.value);
-            setSelectedCourse(id);
+            setSelectedCourse(id || null);
             setTopics([]);
             setSubtopics([]);
             setSelectedTopic(null);
@@ -225,7 +224,6 @@ export default function ManageTopicsPage() {
 
         {selectedCourse && (
           <div className="grid md:grid-cols-2 gap-8">
-
             <div>
               <h2 className="text-lg mb-3">Topics</h2>
 
@@ -239,7 +237,8 @@ export default function ManageTopicsPage() {
 
                 <button
                   onClick={createTopic}
-                  className="bg-blue-600 px-4"
+                  disabled={loading}
+                  className="bg-blue-600 px-4 disabled:opacity-50"
                 >
                   Add
                 </button>
@@ -248,14 +247,16 @@ export default function ManageTopicsPage() {
               {topics.map((t) => (
                 <div
                   key={t.id}
-                  className="p-3 bg-gray-800 mb-2 flex justify-between"
+                  className={`p-3 mb-2 flex justify-between ${
+                    selectedTopic === t.id ? "bg-gray-700 border border-blue-500" : "bg-gray-800"
+                  }`}
                 >
                   <span
                     onClick={() => {
                       setSelectedTopic(t.id);
                       loadSubtopics(t.id);
                     }}
-                    className="cursor-pointer"
+                    className="cursor-pointer flex-1"
                   >
                     {t.topic_name}
                   </span>
@@ -298,7 +299,8 @@ export default function ManageTopicsPage() {
 
                   <button
                     onClick={createSubtopic}
-                    className="bg-green-600 px-4 py-2 mb-4"
+                    disabled={loading}
+                    className="bg-green-600 px-4 py-2 mb-4 disabled:opacity-50"
                   >
                     Add Subtopic
                   </button>
@@ -321,7 +323,6 @@ export default function ManageTopicsPage() {
                 </div>
               ))}
             </div>
-
           </div>
         )}
       </div>

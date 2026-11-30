@@ -6,12 +6,10 @@ export async function GET(
   { params }: { params: Promise<{ courseId: string }> }
 ) {
   try {
-    // ✅ FIX: unwrap params
     const { courseId: raw } = await params;
 
     const courseId = Number(raw);
 
-    // validation
     if (!raw || isNaN(courseId) || courseId <= 0) {
       return NextResponse.json(
         { error: "Invalid courseId", received: raw },
@@ -45,11 +43,12 @@ export async function GET(
     );
 
     return NextResponse.json(result.rows);
-  } catch (err: any) {
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Server error";
     console.error("Leaderboard error:", err);
 
     return NextResponse.json(
-      { error: err.message || "Server error" },
+      { error: message },
       { status: 500 }
     );
   }

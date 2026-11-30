@@ -1,11 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 
 export default function Login() {
-  const router = useRouter();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -33,11 +31,6 @@ export default function Login() {
       return;
     }
 
-    /**
-     * 🔥 CRITICAL FIX
-     * Ensures cookies/session are written BEFORE redirect
-     * so middleware sees correct auth instantly
-     */
     await supabase.auth.getSession();
 
     // Get role safely
@@ -161,7 +154,7 @@ export default function Login() {
                 {/* SIGNUP */}
                 <div className="mt-8 pt-6 border-t border-gray-700">
                   <p className="text-center text-sm text-gray-400">
-                    Don't have an account?{" "}
+                    Don&apos;t have an account?{" "}
                     <a
                       href="/signup"
                       className="text-blue-400 hover:text-blue-500 font-semibold"

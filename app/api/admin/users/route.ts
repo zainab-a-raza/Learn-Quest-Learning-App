@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { pool } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
 
-// ================= GET USERS =================
 export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
@@ -30,18 +29,17 @@ export async function GET(req: NextRequest) {
     `);
 
     return NextResponse.json(result.rows);
-
-  } catch (err: any) {
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Server error";
     console.error("GET USERS ERROR:", err);
 
     return NextResponse.json(
-      { error: err.message },
-      { status: err.message === "Unauthorized" ? 403 : 500 }
+      { error: message },
+      { status: message === "Unauthorized" ? 403 : 500 }
     );
   }
 }
 
-// ================= CREATE USER =================
 export async function POST(req: NextRequest) {
   try {
     const { user_id, name, email, role } = await req.json();
@@ -62,13 +60,13 @@ export async function POST(req: NextRequest) {
     );
 
     return NextResponse.json(result.rows[0]);
-
-  } catch (err: any) {
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Server error";
     console.error("CREATE USER ERROR:", err);
 
     return NextResponse.json(
-      { error: err.message },
-      { status: err.message === "Unauthorized" ? 403 : 500 }
+      { error: message },
+      { status: message === "Unauthorized" ? 403 : 500 }
     );
   }
 }

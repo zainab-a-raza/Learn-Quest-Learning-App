@@ -1,13 +1,21 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 
+type AdminCourse = {
+  course_id: number;
+  course_name: string;
+  description: string | null;
+  primary_color: string | null;
+  secondary_color: string | null;
+  topic_count: string | number;
+};
+
 export default function ManageCoursesPage() {
-  const [courses, setCourses] = useState<any[]>([]);
+  const [courses, setCourses] = useState<AdminCourse[]>([]);
   const [loading, setLoading] = useState(true);
   const [userId, setUserId] = useState<string | null>(null);
-  const [ready, setReady] = useState(false);
 
   const [form, setForm] = useState({
     id: 0,
@@ -19,28 +27,7 @@ export default function ManageCoursesPage() {
 
   const [editing, setEditing] = useState(false);
 
-  useEffect(() => {
-    init();
-  }, []);
-
-  async function init() {
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) return;
-
-    setUserId(user.id);
-    setReady(true);
-  }
-
-  useEffect(() => {
-    if (ready && userId) {
-      loadCourses(userId);
-    }
-  }, [ready, userId]);
-
-  async function loadCourses(uid: string) {
+  const loadCourses = useCallback(async (uid: string) => {
     setLoading(true);
 
     const res = await fetch("/api/admin/courses", {
@@ -59,10 +46,25 @@ export default function ManageCoursesPage() {
     }
 
     setLoading(false);
-  }
+  }, []);
+
+  useEffect(() => {
+    async function init() {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+
+      if (!user) return;
+
+      setUserId(user.id);
+      await loadCourses(user.id);
+    }
+
+    init();
+  }, [loadCourses]);
 
   async function handleSubmit() {
-    if (!userId || !form.name) return;
+    if (!userId || !form.name.trim()) return;
 
     const url = editing
       ? `/api/admin/courses/${form.id}`
@@ -105,17 +107,23 @@ export default function ManageCoursesPage() {
   async function handleDelete(id: number) {
     if (!userId) return;
 
-    await fetch(`/api/admin/courses/${id}`, {
+    const res = await fetch(`/api/admin/courses/${id}`, {
       method: "DELETE",
       headers: {
         "x-user-id": userId,
       },
     });
 
+    const data = await res.json();
+    if (!res.ok) {
+      alert(data.error || "Failed to delete course");
+      return;
+    }
+
     await loadCourses(userId);
   }
 
-  function handleEdit(c: any) {
+  function handleEdit(c: AdminCourse) {
     setForm({
       id: c.course_id,
       name: c.course_name,
@@ -131,9 +139,9 @@ export default function ManageCoursesPage() {
     <div className="min-h-screen bg-gray-900 p-8 text-white">
       <h1 className="text-2xl mb-6">Manage Courses</h1>
 
-      <div className="bg-gray-800 p-4 mb-6">
+      <div className="bg-gray-800 p-4 mb-6 rounded">
         <input
-          className="p-2 bg-gray-700 w-full mb-2"
+          className="p-2 bg-gray-700 w-full mb-2 rounded"
           placeholder="Name"
           value={form.name}
           onChange={(e) =>
@@ -142,7 +150,7 @@ export default function ManageCoursesPage() {
         />
 
         <input
-          className="p-2 bg-gray-700 w-full mb-2"
+          className="p-2 bg-gray-700 w-full mb-2 rounded"
           placeholder="Description"
           value={form.description}
           onChange={(e) =>
@@ -150,38 +158,52 @@ export default function ManageCoursesPage() {
           }
         />
 
-        <button
-          onClick={handleSubmit}
-          className="bg-blue-600 px-4 py-2"
-        >
-          {editing ? "Update" : "Create"}
-        </button>
+        <div className="flex gap-2">
+          <button
+            onClick={handleSubmit}
+            className="bg-blue-600 px-4 py-2 rounded"
+          >
+            {editing ? "Update" : "Create"}
+          </button>
+          {editing && (
+            <button
+              onClick={resetForm}
+              className="bg-gray-600 px-4 py-2 rounded"
+            >
+              Cancel
+            </button>
+          )}
+        </div>
       </div>
 
-      {courses.map((c) => (
-        <div
-          key={c.course_id}
-          className="bg-gray-800 p-3 mb-2 flex justify-between"
-        >
-          <span>{c.course_name}</span>
+      {loading ? (
+        <p className="text-gray-400">Loading courses...</p>
+      ) : (
+        courses.map((c) => (
+          <div
+            key={c.course_id}
+            className="bg-gray-800 p-3 mb-2 flex justify-between rounded"
+          >
+            <span>{c.course_name}</span>
 
-          <div className="space-x-2">
-            <button
-              onClick={() => handleEdit(c)}
-              className="bg-yellow-600 px-2"
-            >
-              Edit
-            </button>
+            <div className="space-x-2">
+              <button
+                onClick={() => handleEdit(c)}
+                className="bg-yellow-600 px-2 py-1 rounded"
+              >
+                Edit
+              </button>
 
-            <button
-              onClick={() => handleDelete(c.course_id)}
-              className="bg-red-600 px-2"
-            >
-              Delete
-            </button>
+              <button
+                onClick={() => handleDelete(c.course_id)}
+                className="bg-red-600 px-2 py-1 rounded"
+              >
+                Delete
+              </button>
+            </div>
           </div>
-        </div>
-      ))}
+        ))
+      )}
     </div>
   );
 }

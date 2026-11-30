@@ -16,8 +16,11 @@ export async function GET(req: NextRequest) {
         c.course_id,
         c.course_name,
         c.description,
+        c.primary_color,
+        c.secondary_color,
 
         up.current_subtopic_id,
+        s_curr.subtopic_name AS current_subtopic_name,
 
         -- total subtopics
         (
@@ -76,6 +79,8 @@ export async function GET(req: NextRequest) {
       JOIN courses c ON c.course_id = e.course_id
       LEFT JOIN user_progress up 
         ON up.user_id = e.user_id AND up.course_id = c.course_id
+      LEFT JOIN subtopics s_curr
+        ON s_curr.id = up.current_subtopic_id
       WHERE e.user_id = $1
       ORDER BY c.course_id;
       `,
@@ -83,11 +88,12 @@ export async function GET(req: NextRequest) {
     );
 
     return NextResponse.json(result.rows);
-  } catch (err: any) {
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Server error";
     console.error("DASHBOARD ERROR:", err);
 
     return NextResponse.json(
-      { error: err.message },
+      { error: message },
       { status: 500 }
     );
   }

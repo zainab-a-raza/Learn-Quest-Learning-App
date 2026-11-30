@@ -2,9 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import type { User } from "@supabase/supabase-js";
 
 export function useAuth() {
-  const [user, setUser] = useState<any>(null);
+  const [user, setUser] = useState<User | null>(null);
   const [role, setRole] = useState<string | null>(null);
 
   useEffect(() => {
@@ -28,7 +29,7 @@ export function useAuth() {
     load();
 
     const { data: listener } = supabase.auth.onAuthStateChange(() => {
-      load(); // 🔥 auto refresh on login/logout
+      load();
     });
 
     return () => listener.subscription.unsubscribe();

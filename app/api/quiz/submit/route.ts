@@ -12,14 +12,13 @@ export async function POST(req: NextRequest) {
       selectedAnswerId,
     } = body;
 
-    if (
-      !userId ||
-      !subtopicId ||
-      !courseId ||
-      !selectedAnswerId
-    ) {
+    const sid = Number(subtopicId);
+    const cid = Number(courseId);
+    const aid = Number(selectedAnswerId);
+
+    if (!userId || !sid || isNaN(sid) || !cid || isNaN(cid) || !aid || isNaN(aid)) {
       return NextResponse.json(
-        { error: "Missing fields" },
+        { error: "Missing or invalid fields" },
         { status: 400 }
       );
     }
@@ -27,27 +26,22 @@ export async function POST(req: NextRequest) {
     const result = await pool.query(
       `
       SELECT *
-      FROM submit_quiz_attempt($1, $2, $3, $4)
+      FROM submit_quiz_attempt($1::uuid, $2::int, $3::int, $4::int)
       `,
-      [
-        userId,
-        subtopicId,
-        courseId,
-        selectedAnswerId,
-      ]
+      [userId, sid, cid, aid]
     );
 
     return NextResponse.json({
       success: true,
       ...result.rows[0],
     });
-
-  } catch (err: any) {
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Server error";
     console.error("QUIZ SUBMIT ERROR:", err);
 
     return NextResponse.json(
       {
-        error: err.message,
+        error: message,
       },
       { status: 500 }
     );

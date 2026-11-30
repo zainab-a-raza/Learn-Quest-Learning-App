@@ -3,43 +3,43 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
-import { useRouter, usePathname } from "next/navigation";
+import { useRouter } from "next/navigation";
+import type { User } from "@supabase/supabase-js";
 
 export default function Navbar() {
-  const [user, setUser] = useState<any>(null);
+  const [user, setUser] = useState<User | null>(null);
   const [role, setRole] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   const router = useRouter();
-  const pathname = usePathname();
-
-  // ================= AUTH =================
-  async function syncAuth() {
-    setLoading(true);
-
-    const { data } = await supabase.auth.getUser();
-    const currentUser = data.user ?? null;
-
-    setUser(currentUser);
-
-    if (!currentUser) {
-      setRole(null);
-      setLoading(false);
-      return;
-    }
-
-    const { data: profile } = await supabase
-      .from("users")
-      .select("role")
-      .eq("id", currentUser.id)
-      .maybeSingle();
-
-    setRole(profile?.role ?? "student");
-
-    setLoading(false);
-  }
 
   useEffect(() => {
+    let active = true;
+
+    async function syncAuth() {
+      const { data } = await supabase.auth.getUser();
+      const currentUser = data.user ?? null;
+
+      if (!active) return;
+      setUser(currentUser);
+
+      if (!currentUser) {
+        setRole(null);
+        setLoading(false);
+        return;
+      }
+
+      const { data: profile } = await supabase
+        .from("users")
+        .select("role")
+        .eq("id", currentUser.id)
+        .maybeSingle();
+
+      if (!active) return;
+      setRole(profile?.role ?? "student");
+      setLoading(false);
+    }
+
     syncAuth();
 
     const {
@@ -48,7 +48,10 @@ export default function Navbar() {
       syncAuth();
     });
 
-    return () => subscription.unsubscribe();
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
   }, []);
 
   async function handleLogout() {
@@ -62,7 +65,6 @@ export default function Navbar() {
 
   return (
     <nav className="flex items-center justify-between px-8 py-5 border-b border-white/10 bg-[#0D0F1A] text-white">
-
       {/* LOGO */}
       <Link href="/" className="font-bold text-lg">
         ⚡ Learning<span className="text-yellow-400">Quest</span>
@@ -73,7 +75,6 @@ export default function Navbar() {
         <Link href="/">Home</Link>
         <Link href="/about">About</Link>
 
-        {/* ✅ ONLY SHOW COURSES FOR NON-ADMINS */}
         {role !== "admin" && (
           <Link href="/courses">Courses</Link>
         )}
@@ -89,7 +90,6 @@ export default function Navbar() {
 
       {/* RIGHT SIDE */}
       <div className="flex items-center gap-4">
-
         {loading ? (
           <div className="text-white/50 text-sm">...</div>
         ) : user ? (
