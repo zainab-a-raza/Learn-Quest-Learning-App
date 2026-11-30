@@ -114,7 +114,19 @@ Per Slide 21, a **Test Suite** groups related test scripts/procedures for a spec
 
 ---
 
-## 3. Execution Commands Reference
+## 3. Automated Playwright Implementation & Execution Commands
+
+### 3.1 Implemented Playwright Spec Files (`e2e/`)
+
+| Spec File | Suite Mapped | Mode |
+| :--- | :--- | :--- |
+| [e2e/helpers/stubs.ts](../e2e/helpers/stubs.ts) | Shared Test Stubs | Supabase Auth & API route stubs (`page.route()`) |
+| [e2e/ts01-public-smoke.spec.ts](../e2e/ts01-public-smoke.spec.ts) | `TS-01` | Live Next.js UI + stubbed course catalog (`TC-01`, `TC-02`, `TC-14`, `TC-15`) |
+| [e2e/ts02-auth-rbac.spec.ts](../e2e/ts02-auth-rbac.spec.ts) | `TS-02` | Live validation & Middleware + stubbed Supabase Auth (`TC-03`–`TC-07`, `TC-09`, `TC-10`, `TC-16`) |
+| [e2e/ts03-student-learning.spec.ts](../e2e/ts03-student-learning.spec.ts) | `TS-03` | Student E2E learning, quizzes, dashboard, leaderboard (`TC-17`–`TC-21`, `TC-23`–`TC-25`) |
+| [e2e/ts06-api-contracts.spec.ts](../e2e/ts06-api-contracts.spec.ts) | `TS-06` | Live unstubbed HTTP contract & validation tests (`TC-12`, `TC-22`, `TC-25` API, boundary `400`s) |
+
+### 3.2 Execution Commands Reference
 
 | Action | Command (Windows PowerShell) | Notes |
 | :--- | :--- | :--- |
@@ -122,6 +134,7 @@ Per Slide 21, a **Test Suite** groups related test scripts/procedures for a spec
 | **Run TypeScript Check** | `npx.cmd tsc --noEmit` | Must finish with 0 errors |
 | **Run Production Build** | `npm.cmd run build` | Verifies SSR/App Router compilation |
 | **Start Dev Server** | `npm.cmd run dev` | Serves app at `http://localhost:3000` |
-| **List Playwright Tests** | `npx.cmd playwright test --list` | Currently lists starter specs in `e2e/` |
-| **Run Playwright Suite** | `npx.cmd playwright test` | Runs across `chromium`, `firefox`, `webkit` per `playwright.config.ts` |
+| **List Playwright Tests** | `npx.cmd playwright test --list` | Lists all LearningQuest specs across Chromium, Firefox, WebKit |
+| **Run Playwright (Chromium)** | `npm.cmd run test:e2e:chromium` | Runs all 17 Playwright tests in Chromium (`webServer` auto-starts Next.js) |
+| **Run Playwright (All Browsers)** | `npm.cmd run test:e2e` | Runs across `chromium`, `firefox`, `webkit` per `playwright.config.ts` |
 | **View Playwright HTML Report** | `npx.cmd playwright show-report` | Opens detailed trace/screenshot report |
